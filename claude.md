@@ -1,0 +1,6 @@
+- Python project using LangChain + LangGraph + OpenAI. Do not add other agent frameworks.
+- Read PROJECT_BRIEF.md for scope. Read BUILD_GUIDE.md for the current phase.
+- Never hardcode API keys; load them from .env with python-dotenv.
+- Keep tools behind simple functions so mock data can be swapped for real APIs.
+- Add type hints and short docstrings. Keep files small and focused.
+- Work on one phase at a time. Do not build ahead.
