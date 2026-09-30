@@ -1,0 +1,36 @@
+[
+  {"id": "HT-001", "city": "Singapore", "name": "Hotel 81 Bugis", "price_per_night_inr": 5450, "star_rating": 2, "area": "Bugis", "tier": "budget", "available": true},
+  {"id": "HT-002", "city": "Singapore", "name": "ibis budget Singapore Selegie", "price_per_night_inr": 6890, "star_rating": 2, "area": "Little India", "tier": "budget", "available": true},
+  {"id": "HT-003", "city": "Singapore", "name": "Holiday Inn Express Singapore Clarke Quay", "price_per_night_inr": 12400, "star_rating": 3, "area": "Clarke Quay", "tier": "standard", "available": true},
+  {"id": "HT-004", "city": "Singapore", "name": "Park Hotel Farrer Park", "price_per_night_inr": 14250, "star_rating": 4, "area": "Farrer Park", "tier": "standard", "available": true},
+  {"id": "HT-005", "city": "Singapore", "name": "Pan Pacific Singapore", "price_per_night_inr": 31800, "star_rating": 5, "area": "Marina Centre", "tier": "premium", "available": true},
+  {"id": "HT-006", "city": "Singapore", "name": "Marina Bay Sands", "price_per_night_inr": 46500, "star_rating": 5, "area": "Marina Bay", "tier": "premium", "available": true},
+
+  {"id": "HT-007", "city": "Goa", "name": "Zostel Goa (private room)", "price_per_night_inr": 2150, "star_rating": 2, "area": "Anjuna", "tier": "budget", "available": true},
+  {"id": "HT-008", "city": "Goa", "name": "Treebo Trend Calangute Beach Stay", "price_per_night_inr": 3180, "star_rating": 3, "area": "Calangute", "tier": "budget", "available": true},
+  {"id": "HT-009", "city": "Goa", "name": "Novotel Goa Candolim", "price_per_night_inr": 6950, "star_rating": 4, "area": "Candolim", "tier": "standard", "available": false},
+  {"id": "HT-010", "city": "Goa", "name": "Fairfield by Marriott Goa Benaulim", "price_per_night_inr": 5780, "star_rating": 4, "area": "Benaulim (South Goa)", "tier": "standard", "available": true},
+  {"id": "HT-011", "city": "Goa", "name": "Taj Fort Aguada Resort & Spa", "price_per_night_inr": 21400, "star_rating": 5, "area": "Sinquerim", "tier": "premium", "available": true},
+  {"id": "HT-012", "city": "Goa", "name": "The Leela Goa", "price_per_night_inr": 24900, "star_rating": 5, "area": "Cavelossim (South Goa)", "tier": "premium", "available": true},
+
+  {"id": "HT-013", "city": "Dubai", "name": "Rove Downtown", "price_per_night_inr": 5320, "star_rating": 3, "area": "Downtown Dubai", "tier": "budget", "available": true},
+  {"id": "HT-014", "city": "Dubai", "name": "Citymax Hotel Bur Dubai", "price_per_night_inr": 3940, "star_rating": 3, "area": "Bur Dubai", "tier": "budget", "available": true},
+  {"id": "HT-015", "city": "Dubai", "name": "Novotel Dubai Al Barsha", "price_per_night_inr": 8650, "star_rating": 4, "area": "Al Barsha", "tier": "standard", "available": true},
+  {"id": "HT-016", "city": "Dubai", "name": "Hilton Dubai Creek", "price_per_night_inr": 10480, "star_rating": 4, "area": "Deira", "tier": "standard", "available": true},
+  {"id": "HT-017", "city": "Dubai", "name": "JW Marriott Marquis Dubai", "price_per_night_inr": 22700, "star_rating": 5, "area": "Business Bay", "tier": "premium", "available": true},
+  {"id": "HT-018", "city": "Dubai", "name": "Atlantis The Palm", "price_per_night_inr": 38900, "star_rating": 5, "area": "Palm Jumeirah", "tier": "premium", "available": true},
+
+  {"id": "HT-019", "city": "Bangkok", "name": "Lub d Bangkok Silom (private room)", "price_per_night_inr": 2080, "star_rating": 2, "area": "Silom", "tier": "budget", "available": true},
+  {"id": "HT-020", "city": "Bangkok", "name": "ibis Bangkok Riverside", "price_per_night_inr": 2890, "star_rating": 3, "area": "Riverside (Thonburi)", "tier": "budget", "available": true},
+  {"id": "HT-021", "city": "Bangkok", "name": "Novotel Bangkok Sukhumvit 20", "price_per_night_inr": 5640, "star_rating": 4, "area": "Sukhumvit", "tier": "standard", "available": true},
+  {"id": "HT-022", "city": "Bangkok", "name": "Amari Watergate Bangkok", "price_per_night_inr": 6720, "star_rating": 4, "area": "Pratunam", "tier": "standard", "available": true},
+  {"id": "HT-023", "city": "Bangkok", "name": "Mandarin Oriental Bangkok", "price_per_night_inr": 21600, "star_rating": 5, "area": "Riverside (Bang Rak)", "tier": "premium", "available": true},
+  {"id": "HT-024", "city": "Bangkok", "name": "Siam Kempinski Hotel", "price_per_night_inr": 15300, "star_rating": 5, "area": "Siam", "tier": "premium", "available": true},
+
+  {"id": "HT-025", "city": "Mumbai", "name": "Treebo Trend Amber International", "price_per_night_inr": 3150, "star_rating": 3, "area": "Andheri East (near airport)", "tier": "budget", "available": true},
+  {"id": "HT-026", "city": "Mumbai", "name": "ibis Mumbai Airport", "price_per_night_inr": 3980, "star_rating": 3, "area": "Marol", "tier": "budget", "available": true},
+  {"id": "HT-027", "city": "Mumbai", "name": "Novotel Mumbai Juhu Beach", "price_per_night_inr": 9350, "star_rating": 5, "area": "Juhu", "tier": "standard", "available": true},
+  {"id": "HT-028", "city": "Mumbai", "name": "Fariyas Hotel Colaba", "price_per_night_inr": 7420, "star_rating": 4, "area": "Colaba", "tier": "standard", "available": true},
+  {"id": "HT-029", "city": "Mumbai", "name": "Trident Nariman Point", "price_per_night_inr": 19800, "star_rating": 5, "area": "Nariman Point", "tier": "premium", "available": true},
+  {"id": "HT-030", "city": "Mumbai", "name": "The Taj Mahal Palace", "price_per_night_inr": 29600, "star_rating": 5, "area": "Colaba", "tier": "premium", "available": true}
+]
