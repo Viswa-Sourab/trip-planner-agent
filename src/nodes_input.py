@@ -14,13 +14,15 @@ load_dotenv()
 llm = ChatOpenAI(model="gpt-5.4-mini", temperature=0)
 
 TRIP_FIELDS = ["destination", "origin", "start_date", "num_days", "travellers", "budget", "preferences"]
-REQUIRED = ["destination", "origin", "travellers"]  # plus start_date OR num_days
+# Dates are always required: flights need a start date, hotels need the number of nights.
+REQUIRED = ["destination", "origin", "travellers", "start_date", "num_days"]
 
 FIELD_LABELS = {
     "destination": "destination",
     "origin": "departure city",
     "travellers": "number of travellers",
-    "dates_or_days": "travel dates or number of days",
+    "start_date": "travel start date",
+    "num_days": "trip length in days",
 }
 
 
@@ -101,10 +103,7 @@ def extract_fields(state: TripState) -> dict:
 
 def check_missing(state: TripState) -> dict:
     """List required fields that are still empty. Plain code, no LLM."""
-    missing = [f for f in REQUIRED if not state.get(f)]
-    if not state.get("start_date") and not state.get("num_days"):
-        missing.append("dates_or_days")
-    return {"missing_fields": missing}
+    return {"missing_fields": [f for f in REQUIRED if not state.get(f)]}
 
 
 def ask_clarifying(state: TripState) -> dict:

@@ -6,16 +6,19 @@ from state import TripState
 # (name, user turns, expected missing fields after the last turn, expected field values)
 CASES: list[tuple[str, list[str], set[str], dict]] = [
     ("Budget-driven, incomplete", ["Plan me a trip to Singapore under 50000"],
-     {"origin", "travellers", "dates_or_days"}, {"destination": "Singapore", "budget": 50000}),
+     {"origin", "travellers", "start_date", "num_days"}, {"destination": "Singapore", "budget": 50000}),
     ("Nothing given", ["Plan a trip"],
-     {"destination", "origin", "travellers", "dates_or_days"}, {}),
-    ("Complete, days", ["Vijayawada to Goa, 4 days, 2 people"],
-     set(), {"origin": "Vijayawada", "destination": "Goa", "num_days": 4, "travellers": 2}),
+     {"destination", "origin", "travellers", "start_date", "num_days"}, {}),
+    ("Days but no start date", ["Vijayawada to Goa, 4 days, 2 people"],
+     {"start_date"}, {"origin": "Vijayawada", "destination": "Goa", "num_days": 4, "travellers": 2}),
+    ("Start date but no length", ["Delhi to Goa from 12 Nov, 2 people"],
+     {"num_days"}, {"origin": "Delhi", "destination": "Goa", "start_date": "2026-11-12", "travellers": 2}),
     ("Complete, date range", ["Mumbai from 10 Nov to 14 Nov, from Hyderabad, just me"],
      set(), {"destination": "Mumbai", "origin": "Hyderabad", "start_date": "2026-11-10",
              "num_days": 5, "travellers": 1}),
-    ("Multi-turn", ["Singapore trip", "from Delhi, 5 days, 2 of us"],
-     set(), {"destination": "Singapore", "origin": "Delhi", "num_days": 5, "travellers": 2}),
+    ("Multi-turn", ["Singapore trip", "from Delhi, 5 days, 2 of us", "starting 12 November"],
+     set(), {"destination": "Singapore", "origin": "Delhi", "start_date": "2026-11-12",
+             "num_days": 5, "travellers": 2}),
 ]
 
 

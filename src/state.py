@@ -12,8 +12,8 @@ class TripState(TypedDict, total=False):
     # Trip request (filled by extraction, kept across turns)
     destination: Optional[str]
     origin: Optional[str]
-    start_date: Optional[str]  # YYYY-MM-DD
-    num_days: Optional[int]  # inclusive: 10 Nov to 14 Nov = 5 days
+    start_date: Optional[str]  # YYYY-MM-DD, required
+    num_days: Optional[int]  # required; inclusive: 10 Nov to 14 Nov = 5 days
     travellers: Optional[int]
     budget: Optional[int]  # INR
     preferences: Optional[str]

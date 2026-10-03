@@ -59,7 +59,7 @@ These are starting decisions. Change them if your product needs differ.
 |---|---|---|
 | Destination | Required | Ask |
 | Origin city | Required | Ask (needed for flight search) |
-| Dates or number of days | Required | Ask |
+| Start date and number of days (or a date range) | Required | Ask (flights need a date, hotels need the number of nights) |
 | Number of travellers | Required | Ask |
 | Budget | Optional | Plan without a cap, and mention total cost |
 | Preferences (relaxed/packed, food, interests) | Optional | Use sensible defaults |
