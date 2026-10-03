@@ -25,9 +25,13 @@ class TripState(TypedDict, total=False):
     retry_count: int
 
     # Results
+    advisory: dict  # output of check_advisory
     destination_facts: str
-    flights: list[dict]
-    hotels: list[dict]
+    tier: str  # tier the booking agent searched for this attempt
+    flights: list[dict]  # chosen [outbound, return]
+    hotels: list[dict]  # chosen hotel (empty if none / 1-day trip)
     weather: dict
-    total_cost: float
-    final_plan: str
+    cost_breakdown: dict  # itemised costs, computed in Python
+    total_cost: Optional[float]  # None when flights or hotel are unavailable
+    booking_notes: list[str]  # fallbacks and unavailable items, shown to the user
+    final_plan: str  # itinerary, or the refusal message when blocked

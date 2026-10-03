@@ -14,7 +14,7 @@ from tools import check_advisory, get_weather, search_flights, search_hotels
 #
 # Origins: Vijayawada, Hyderabad, Mumbai, Delhi
 # Cities:  Singapore, Goa, Dubai, Bangkok, Mumbai
-# Flight dates: 2026-11-10 to 2026-11-16   Tiers: budget, standard, premium
+# Flight dates: 2026-11-01 to 2026-11-30 (both directions)   Tiers: budget, standard, premium
 # ---------------------------------------------------------------------------
 QUERIES = [
     'search_flights("Hyderabad", "Goa", "2026-11-12")',
