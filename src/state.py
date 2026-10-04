@@ -18,11 +18,18 @@ class TripState(TypedDict, total=False):
     budget: Optional[int]  # INR
     preferences: Optional[str]
 
+    # Guardrails
+    scope: str  # trip_request | trip_followup | off_topic | injection | error
+    guardrail_reply: Optional[str]  # fixed reply when the message is blocked
+
     # Control flow
     missing_fields: list[str]
+    date_problem: Optional[str]  # why the dates can't be booked (past / outside flight data)
     clarifying_question: Optional[str]
     advisory_blocked: bool
-    retry_count: int
+    retry_count: int  # budget retries used so far (capped in graph.py)
+    over_budget: bool  # set by budget_check
+    retry_booking: bool  # budget_check's decision: loop back to booking?
 
     # Results
     advisory: dict  # output of check_advisory
@@ -35,3 +42,4 @@ class TripState(TypedDict, total=False):
     total_cost: Optional[float]  # None when flights or hotel are unavailable
     booking_notes: list[str]  # fallbacks and unavailable items, shown to the user
     final_plan: str  # itinerary, or the refusal message when blocked
+    answer: str  # reply to a travel question (no trip planned)

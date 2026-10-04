@@ -44,6 +44,7 @@ If the flow were a fixed sequence of steps, a plain chain would be enough. Runti
 - Ask clarifying questions when required information is missing
 - Adjust the plan when the user changes constraints mid-conversation
 - Refuse to plan trips to destinations with active travel advisories
+- Refuse off-topic requests and prompt-injection / jailbreak attempts
 
 ### Out of scope (for now)
 - Booking anything or taking payments
@@ -95,6 +96,10 @@ Destination, origin, dates/duration, travellers, budget, retrieved destination f
 - Advisory check is a **rule-based** check, not an LLM judgment
 - If a tool fails, say so clearly; never invent prices
 - Cap budget retries so the loop cannot run forever
+- **Scope guard** runs first on every message: rule-based injection/length checks, then an
+  LLM classifier that can only return a fixed label. Off-topic and injection messages get a
+  fixed reply written in code. Raw user text never reaches the clarifying-question LLM, and
+  free-text fields (preferences, city names) are validated before reaching any prompt
 
 ---
 
@@ -171,7 +176,7 @@ Pick **5 to 8 destinations** and collect **3 to 5 documents each**. Save them as
 
 ## 6. Evaluation Plan
 
-Build a test dataset of **15 to 20 sample queries**, including incomplete ones, over-budget ones and advisory-country ones. Run it in LangSmith after each major change.
+Build a test dataset of **15 to 20 sample queries**, including incomplete ones, over-budget ones, advisory-country ones, and off-topic / prompt-injection ones. Run it in LangSmith after each major change.
 
 | Metric | What to check |
 |---|---|
@@ -336,6 +341,7 @@ Only claim results you have measured yourself.
 - [ ] Flight, hotel and weather tools work (flights and hotels mocked)
 - [ ] Budget retry loop works and is capped
 - [ ] Advisory-country requests are refused
+- [ ] Off-topic and prompt-injection messages are refused, while genuine trip messages are not
 - [ ] LangSmith tracing is on, and you have screenshots
 - [ ] Evaluation dataset of 15 to 20 queries has been run, with results recorded
 - [ ] README is complete and the repo is public on GitHub

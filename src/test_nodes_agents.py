@@ -1,6 +1,6 @@
 """Phase 7 check: run the agent nodes in order on hard-coded states. Run: python src/test_nodes_agents.py"""
 
-from nodes_agents import advisory_node, booking_agent, destination_agent, itinerary_agent
+from nodes_agents import advisory_node, booking_agent, destination_agent, itinerary_agent, refuse_node
 from rag import INDEX_DIR, build_index
 from state import TripState
 
@@ -44,8 +44,11 @@ def main() -> None:
     print_booking({**state, **booking_agent({**state, "retry_count": 1})})
 
     print("\n=== 3. Blocked destination: Dubai ===")
-    blocked = advisory_node({**TRIP, "destination": "Dubai"})
-    print(f"advisory_blocked={blocked['advisory_blocked']}\n{blocked['final_plan']}")
+    blocked = {**TRIP, "destination": "Dubai"}
+    blocked.update(advisory_node(blocked))
+    if blocked["advisory_blocked"]:
+        blocked.update(refuse_node(blocked))
+    print(f"advisory_blocked={blocked['advisory_blocked']}\n{blocked.get('final_plan')}")
 
 
 if __name__ == "__main__":

@@ -26,6 +26,16 @@ def _load_json(name: str) -> list[dict]:
     return json.loads((MOCK_DIR / name).read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def flight_date_range() -> tuple[date, date]:
+    """First and last date that flight data exists for (mock data: November 2026).
+
+    A real API would return its own booking window here.
+    """
+    dates = [date.fromisoformat(f["date"]) for f in _load_json("flights.json")]
+    return min(dates), max(dates)
+
+
 def search_flights(
     origin: str,
     destination: str,
