@@ -4,7 +4,7 @@ Edit QUERIES below, then run: python3 src/try_agent.py
 Note: each query that reaches the itinerary makes one gpt-6.1-sol call (about 3 cents).
 """
 
-from graph import app
+from main import chat_turn
 from rag import INDEX_DIR, build_index
 from state import TripState
 
@@ -26,44 +26,25 @@ QUERIES: list[str | list[str]] = [
 
 SHOW_FULL_PLAN = True  # False = only show the path, costs and budget status
 
-# Per-trip fields cleared before each turn so old results never leak into a new answer.
-PER_TURN_FIELDS = ["scope", "guardrail_reply", "answer", "date_problem",
-                   "clarifying_question", "final_plan", "missing_fields", "advisory", "advisory_blocked",
-                   "destination_facts", "tier", "flights", "hotels", "weather", "cost_breakdown",
-                   "total_cost", "booking_notes", "over_budget", "retry_booking"]
-
 
 def run_turn(state: TripState, message: str) -> TripState:
-    """Send one message through the graph, keeping trip details from earlier turns."""
-    for field in PER_TURN_FIELDS:
-        state.pop(field, None)
-    state.update({"user_message": message, "retry_count": 0})
-
-    path, tiers = [], []
-    for step in app.stream(state, stream_mode="updates"):
-        for node, update in step.items():
-            path.append(node)
-            state.update(update or {})
-            if node == "booking":
-                total = update.get("total_cost")
-                tiers.append(f"{update['tier']} = " + (f"INR {total:,.0f}" if total is not None else "unavailable"))
+    """Send one message through the graph (same logic as the chat), printing extra detail."""
+    result = chat_turn(state, message)
+    path = result["path"]
 
     print(f"\nYou:   {message}")
     print(f"Path:  {' -> '.join(path)}")
-    if tiers:
+    if result["bookings"]:
         budget = f"INR {state['budget']:,}" if state.get("budget") else "none"
-        print(f"Cost:  {' | '.join(tiers)}   (budget: {budget}, retries: {state.get('retry_count', 0)})")
+        print(f"Cost:  {' | '.join(result['bookings'])}   "
+              f"(budget: {budget}, retries: {state.get('retry_count', 0)})")
     if state.get("guardrail_reply"):
-        print(f"Agent: {state['guardrail_reply']}   [blocked by guardrail: {state.get('scope')}]")
-    elif state.get("answer"):
-        print(f"Agent: {state['answer']}")
-    elif state.get("clarifying_question"):
-        print(f"Agent: {state['clarifying_question']}")
-    elif SHOW_FULL_PLAN or "itinerary" not in path:
-        print(f"Agent:\n{state.get('final_plan')}")
-    else:
-        lines = [ln for ln in state.get("final_plan", "").splitlines() if "budget" in ln.lower()]
+        print(f"Agent: {result['reply']}   [blocked by guardrail: {state.get('scope')}]")
+    elif "itinerary" in path and not SHOW_FULL_PLAN:
+        lines = [ln for ln in result["reply"].splitlines() if "budget" in ln.lower()]
         print("Agent (budget lines only):\n  " + "\n  ".join(lines))
+    else:
+        print(f"Agent: {result['reply']}")
     return state
 
 

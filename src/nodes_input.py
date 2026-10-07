@@ -2,7 +2,7 @@
 
 import re
 from datetime import date, timedelta
-from typing import Optional
+from typing import Literal, Optional
 
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
@@ -19,7 +19,8 @@ _CITY_RE = re.compile(r"[A-Za-z][A-Za-z .'-]{1,39}")  # a plain place name, noth
 
 llm = ChatOpenAI(model="gpt-5.4-mini", temperature=0)
 
-TRIP_FIELDS = ["destination", "origin", "start_date", "num_days", "travellers", "budget", "preferences"]
+TRIP_FIELDS = ["destination", "origin", "start_date", "num_days", "travellers", "budget", "preferences",
+               "tier_preference"]
 # Dates are always required: flights need a start date, hotels need the number of nights.
 REQUIRED = ["destination", "origin", "travellers", "start_date", "num_days"]
 
@@ -44,6 +45,8 @@ class TripRequest(BaseModel):
     travellers: Optional[int] = Field(None, description="Number of people travelling")
     budget: Optional[int] = Field(None, description="Total budget in INR as a plain number")
     preferences: Optional[str] = Field(None, description="Pace, food, interests, etc.")
+    tier_preference: Optional[Literal["budget", "standard", "premium"]] = Field(
+        None, description="Price level for flights and hotels, only if the user asks for one")
 
 
 EXTRACT_PROMPT = """You extract trip details from the user's LATEST message.
@@ -72,6 +75,9 @@ Rules:
 - Travellers: "just me" = 1, "2 of us" / "me and my wife" = 2.
 - Budget is in INR: "50000", "50k", "₹50,000" all mean 50000.
 - Cities: the city name only, without country or airport.
+- tier_preference: "make it cheaper", "cheapest", "budget-friendly", "save money" = budget;
+  "mid-range", "standard" = standard; "luxury", "premium", "5-star", "splurge" = premium.
+  Only set it when the user asks about price level; never infer it from the budget amount.
 
 Already known: {known}"""
 
@@ -124,6 +130,8 @@ def _is_valid(field: str, value: object) -> bool:
             return False
     if field in ("destination", "origin"):
         return isinstance(value, str) and bool(_CITY_RE.fullmatch(value.strip()))
+    if field == "tier_preference":
+        return value in ("budget", "standard", "premium")
     if field == "preferences":  # free text later shown to the itinerary LLM
         return (isinstance(value, str) and value.strip() != ""
                 and len(value) <= MAX_PREFERENCES_CHARS and not looks_like_injection(value))

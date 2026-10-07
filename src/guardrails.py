@@ -42,10 +42,27 @@ BLOCKED_REPLY = (
 )
 ERROR_REPLY = "Sorry, I couldn't process that message. Please try again."
 
+# Plain yes/no replies to a date suggestion, matched in code (never sent to the classifier).
+_YES_RE = re.compile(r"(yes|y|yeah|yep|yup|sure|ok|okay|go ahead|proceed|please do|yes please|"
+                     r"sounds good|do it|fine)[\s.!]*", re.IGNORECASE)
+_NO_RE = re.compile(r"(no|n|nope|nah|not now|no thanks|no thank you|don'?t|do not|cancel)[\s.!]*",
+                    re.IGNORECASE)
+
+
+def offer_answer(message: str) -> str | None:
+    """'yes' or 'no' if the whole message is a plain yes/no, else None."""
+    text = (message or "").strip()
+    if _YES_RE.fullmatch(text):
+        return "yes"
+    if _NO_RE.fullmatch(text):
+        return "no"
+    return None
+
 Scope = Literal["trip_request", "trip_followup", "travel_question", "off_topic", "injection"]
 PLAN_LABELS: set[str] = {"trip_request", "trip_followup"}  # go to the planning path
 QUESTION_LABEL = "travel_question"  # answered from documents, no planning
 ALLOWED: set[str] = PLAN_LABELS | {QUESTION_LABEL}
+OFFER_LABEL = "offer_reply"  # yes/no to a pending date suggestion (set by code, not the classifier)
 
 
 class ScopeLabel(BaseModel):
@@ -106,9 +123,18 @@ def classify(state: TripState) -> str:
 
 
 def guard_node(state: TripState) -> dict:
-    """Let trip messages through; answer anything else with a fixed reply from code."""
+    """Let trip messages through; answer anything else with a fixed reply from code.
+
+    A plain yes/no while a date suggestion is pending skips the classifier. Any other
+    message drops the pending suggestion.
+    """
+    if state.get("date_offer"):
+        answer = offer_answer(state.get("user_message", ""))
+        if answer:
+            return {"scope": OFFER_LABEL, "offer_answer": answer, "guardrail_reply": None}
+
     label = classify(state)
     if label in ALLOWED:
-        return {"scope": label, "guardrail_reply": None}
+        return {"scope": label, "guardrail_reply": None, "date_offer": None}
     reply = {"off_topic": OFF_TOPIC_REPLY, "error": ERROR_REPLY}.get(label, BLOCKED_REPLY)
-    return {"scope": label, "guardrail_reply": reply}
+    return {"scope": label, "guardrail_reply": reply, "date_offer": None}

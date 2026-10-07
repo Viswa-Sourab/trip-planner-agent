@@ -17,10 +17,16 @@ class TripState(TypedDict, total=False):
     travellers: Optional[int]
     budget: Optional[int]  # INR
     preferences: Optional[str]
+    tier_preference: Optional[str]  # budget | standard | premium ("make it cheaper", "go luxury")
 
     # Guardrails
     scope: str  # trip_request | trip_followup | off_topic | injection | error
     guardrail_reply: Optional[str]  # fixed reply when the message is blocked
+
+    # Flight availability (nodes_flights.py)
+    flight_message: Optional[str]  # set when planning stops: no route, unserved city, date suggestion, thanks
+    date_offer: Optional[dict]  # pending suggestion {"start_date", "num_days"}; kept until the next reply
+    offer_answer: Optional[str]  # "yes" | "no" to the pending suggestion
 
     # Control flow
     missing_fields: list[str]
@@ -34,6 +40,7 @@ class TripState(TypedDict, total=False):
     # Results
     advisory: dict  # output of check_advisory
     destination_facts: str
+    facts_city: str  # city destination_facts belong to, so they can be reused across turns
     tier: str  # tier the booking agent searched for this attempt
     flights: list[dict]  # chosen [outbound, return]
     hotels: list[dict]  # chosen hotel (empty if none / 1-day trip)

@@ -36,6 +36,13 @@ def flight_date_range() -> tuple[date, date]:
     return min(dates), max(dates)
 
 
+def flight_dates(origin: str, destination: str) -> set[date]:
+    """Dates with at least one flight (any tier) on a route. Empty set if the route doesn't exist."""
+    o, d = origin.strip().lower(), destination.strip().lower()
+    return {date.fromisoformat(f["date"]) for f in _load_json("flights.json")
+            if f["origin"].lower() == o and f["destination"].lower() == d}
+
+
 def search_flights(
     origin: str,
     destination: str,

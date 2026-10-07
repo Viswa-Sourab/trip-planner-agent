@@ -2,7 +2,8 @@
 
 from langgraph.graph import END, START, StateGraph
 
-from guardrails import PLAN_LABELS, QUESTION_LABEL, guard_node
+from guardrails import OFFER_LABEL, PLAN_LABELS, QUESTION_LABEL, guard_node
+from nodes_flights import flight_check, offer_reply
 from nodes_qa import answer_question
 from nodes_agents import (CHEAPEST_TIER, advisory_node, booking_agent, destination_agent,
                           itinerary_agent, refuse_node)
@@ -33,7 +34,19 @@ def route_after_guard(state: TripState) -> str:
     scope = state.get("scope")
     if scope in PLAN_LABELS:
         return "plan"
+    if scope == OFFER_LABEL:
+        return "offer"
     return "question" if scope == QUESTION_LABEL else "blocked"
+
+
+def route_after_offer(state: TripState) -> str:
+    """'yes' plans with the suggested dates; 'no' ends with a thank-you."""
+    return "accepted" if state.get("offer_answer") == "yes" else "declined"
+
+
+def route_after_flight_check(state: TripState) -> str:
+    """Plan only if the requested flights exist; otherwise the flight message is the reply."""
+    return "stop" if state.get("flight_message") else "ok"
 
 
 def route_after_check(state: TripState) -> str:
@@ -56,6 +69,8 @@ def build_graph():
     g = StateGraph(TripState)
     g.add_node("guard", guard_node)
     g.add_node("answer_question", answer_question)
+    g.add_node("offer_reply", offer_reply)
+    g.add_node("flight_check", flight_check)
     g.add_node("extract", extract_fields)
     g.add_node("check_missing", check_missing)
     g.add_node("ask_user", ask_clarifying)
@@ -68,11 +83,15 @@ def build_graph():
 
     g.add_edge(START, "guard")
     g.add_conditional_edges("guard", route_after_guard,
-                            {"plan": "extract", "question": "answer_question", "blocked": END})
+                            {"plan": "extract", "question": "answer_question",
+                             "offer": "offer_reply", "blocked": END})
     g.add_edge("answer_question", END)
+    g.add_conditional_edges("offer_reply", route_after_offer,
+                            {"accepted": "check_missing", "declined": END})
     g.add_edge("extract", "check_missing")
     g.add_conditional_edges("check_missing", route_after_check, {"ask": "ask_user", "go": "advisory"})
-    g.add_conditional_edges("advisory", route_after_advisory, {"blocked": "refuse", "ok": "destination"})
+    g.add_conditional_edges("advisory", route_after_advisory, {"blocked": "refuse", "ok": "flight_check"})
+    g.add_conditional_edges("flight_check", route_after_flight_check, {"ok": "destination", "stop": END})
     g.add_edge("destination", "booking")
     g.add_edge("booking", "budget_check")
     g.add_conditional_edges("budget_check", route_after_budget, {"retry": "booking", "done": "itinerary"})

@@ -7,7 +7,8 @@ from graph import app
 from rag import INDEX_DIR, build_index
 from state import TripState
 
-FULL = ["guard", "extract", "check_missing", "advisory", "destination", "booking", "budget_check"]
+FULL = ["guard", "extract", "check_missing", "advisory", "flight_check", "destination", "booking",
+        "budget_check"]
 
 # (name, message, expected node path)
 CASES: list[tuple[str, str, list[str]]] = [

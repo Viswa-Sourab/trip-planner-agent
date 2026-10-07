@@ -65,8 +65,13 @@ Context:
 
 
 def destination_agent(state: TripState) -> dict:
-    """Retrieve visa, best-time and attraction chunks for the city and summarise only from them."""
+    """Retrieve visa, best-time and attraction chunks for the city and summarise only from them.
+
+    Reuses facts from an earlier turn if the destination hasn't changed (e.g. "make it cheaper").
+    """
     city = (state.get("destination") or "").lower()
+    if state.get("facts_city") == city and state.get("destination_facts"):
+        return {}
     chunks, seen = [], set()
     for query, doc_type in DESTINATION_QUERIES:
         for c in retrieve(query, city=city, doc_type=doc_type, k=3):
@@ -74,22 +79,31 @@ def destination_agent(state: TripState) -> dict:
                 seen.add(c.page_content)
                 chunks.append(c)
     if not chunks:
-        return {"destination_facts": "No destination information is available in our documents."}
+        return {"destination_facts": "No destination information is available in our documents.",
+                "facts_city": city}
 
     context = "\n\n".join(f"[{c.metadata['source']}]\n{c.page_content}" for c in chunks)
     reply = summary_llm.invoke(FACTS_PROMPT.format(city=city.title(), context=context))
-    return {"destination_facts": reply.content.strip()}
+    return {"destination_facts": reply.content.strip(), "facts_city": city}
 
 
 # --- Booking agent (tools + Python arithmetic) -----------------------------
 
-TIER_BY_RETRY = {0: "standard", 1: "budget"}  # retry 2+ stays on budget, the cheapest tier
-CHEAPEST_TIER = "budget"
+TIERS = ["premium", "standard", "budget"]  # most to least expensive; each retry steps one cheaper
+DEFAULT_TIER = "standard"
+CHEAPEST_TIER = TIERS[-1]
 PEOPLE_PER_ROOM = 2
 
 # ESTIMATE, not live data: food + local transport per person per day, in INR.
 DAILY_SPEND_ESTIMATE_INR = {"singapore": 4000, "dubai": 4000, "bangkok": 2000, "goa": 2000, "mumbai": 2000}
 DEFAULT_DAILY_SPEND_ESTIMATE_INR = 3000
+
+
+def _tier_for(state: TripState) -> str:
+    """Start at the user's preferred tier (default standard) and step one cheaper per retry."""
+    start = state.get("tier_preference") or DEFAULT_TIER
+    index = TIERS.index(start) if start in TIERS else TIERS.index(DEFAULT_TIER)
+    return TIERS[min(index + state.get("retry_count", 0), len(TIERS) - 1)]
 
 
 def _pick(search: Callable[..., list[dict]], tier: str, label: str, notes: list[str]) -> Optional[dict]:
@@ -113,8 +127,11 @@ def booking_agent(state: TripState) -> dict:
     start = date.fromisoformat(state["start_date"])
     end = start + timedelta(days=num_days - 1)  # inclusive days: 5 days from 10 Nov ends 14 Nov
     nights, rooms = num_days - 1, ceil(travellers / PEOPLE_PER_ROOM)
-    tier = TIER_BY_RETRY.get(state.get("retry_count", 0), "budget")
+    tier = _tier_for(state)
     notes: list[str] = []
+    preferred = state.get("tier_preference")
+    if preferred and preferred != tier:
+        notes.append(f"You asked for {preferred} options; switched to {tier} to try to fit your budget.")
 
     outbound = _pick(lambda tier: search_flights(origin, city, start.isoformat(), tier=tier),
                      tier, f"outbound flight on {start}", notes)
@@ -204,7 +221,7 @@ def itinerary_agent(state: TripState) -> dict:
     days = [(start + timedelta(days=i)).strftime("%a %d %b %Y") for i in range(state["num_days"])]
     data = {
         "trip": {k: state.get(k) for k in
-                 ("origin", "destination", "travellers", "budget", "preferences", "tier")},
+                 ("origin", "destination", "travellers", "budget", "preferences", "tier_preference", "tier")},
         "dates": days,
         "flights": state.get("flights", []),
         "hotel": (state.get("hotels") or [None])[0],
