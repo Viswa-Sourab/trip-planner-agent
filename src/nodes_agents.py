@@ -126,7 +126,7 @@ def booking_agent(state: TripState) -> dict:
     travellers, num_days = state["travellers"], state["num_days"]
     start = date.fromisoformat(state["start_date"])
     end = start + timedelta(days=num_days - 1)  # inclusive days: 5 days from 10 Nov ends 14 Nov
-    nights, rooms = num_days - 1, ceil(travellers / PEOPLE_PER_ROOM)
+    rooms = ceil(travellers / PEOPLE_PER_ROOM)
     tier = _tier_for(state)
     notes: list[str] = []
     preferred = state.get("tier_preference")
@@ -137,6 +137,9 @@ def booking_agent(state: TripState) -> dict:
                      tier, f"outbound flight on {start}", notes)
     inbound = _pick(lambda tier: search_flights(city, origin, end.isoformat(), tier=tier),
                     tier, f"return flight on {end}", notes)
+    # The hotel stay starts the day the outbound flight lands (it can land the next day).
+    check_in = start + timedelta(days=outbound.get("arrival_day_offset", 0) if outbound else 0)
+    nights = max((end - check_in).days, 0)
     hotel = None
     if nights > 0:
         hotel = _pick(lambda tier: search_hotels(city, nights, tier=tier), tier, "hotel", notes)
@@ -152,6 +155,8 @@ def booking_agent(state: TripState) -> dict:
         "flights_total": (outbound["price_inr"] + inbound["price_inr"]) * travellers
         if outbound and inbound else None,
         "hotel_per_night": hotel["price_per_night_inr"] if hotel else None,
+        "hotel_check_in_date": check_in.isoformat(),
+        "hotel_check_out_date": end.isoformat(),
         "nights": nights,
         "rooms": rooms,
         "hotel_total": hotel["price_per_night_inr"] * nights * rooms if hotel else (0 if nights == 0 else None),
@@ -176,6 +181,10 @@ def booking_agent(state: TripState) -> dict:
 
 # --- Itinerary agent (stronger model) --------------------------------------
 
+# Added in code to every plan: flights and hotels are mock data until real APIs are connected.
+SAMPLE_DATA_NOTE = ("_Note: flight and hotel details (times and prices) are sample data for demonstration. "
+                    "Confirm them with the airline and hotel when booking._")
+
 ITINERARY_PROMPT = """You are a travel planner. Write a day-by-day trip plan using ONLY the trip data below.
 
 Strict rules:
@@ -183,6 +192,11 @@ Strict rules:
   If something is not in the data, say it is unavailable.
 - Copy all prices and totals exactly as given. Do not do any arithmetic yourself.
 - Base activities on the destination facts; do not add facts that are not there.
+- Show each flight's departure and arrival times (local time at each airport). If
+  arrival_day_offset is 1, the flight lands the next day: say so and plan that day accordingly.
+- Plan the first day around the outbound arrival time and the hotel check_in time, and the
+  last day around the hotel check_out time and the return flight's departure time. Leave
+  sensible time to reach the airport before departure.
 - Weather: if the weather source starts with "historical", describe it as typical weather
   based on last year's data for these dates, never as a forecast. If weather is missing, say so.
 - Show the total cost against the budget using the budget_status line exactly as given.
@@ -233,4 +247,5 @@ def itinerary_agent(state: TripState) -> dict:
         "destination_facts": state.get("destination_facts", ""),
     }
     reply = itinerary_llm.invoke(ITINERARY_PROMPT.format(data=json.dumps(data, indent=2, ensure_ascii=False)))
-    return {"final_plan": reply.content.strip() if isinstance(reply.content, str) else str(reply.content)}
+    plan = reply.content.strip() if isinstance(reply.content, str) else str(reply.content)
+    return {"final_plan": f"{plan}\n\n{SAMPLE_DATA_NOTE}"}
