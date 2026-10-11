@@ -3,6 +3,8 @@
 Run: python src/test_guardrails.py   (guard-node checks only; no itinerary calls)
 """
 
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
 from guardrails import ALLOWED, guard_node, looks_like_injection
 from nodes_input import _is_valid, ask_clarifying
 from state import TripState

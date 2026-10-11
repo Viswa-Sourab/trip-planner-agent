@@ -1,7 +1,8 @@
 """Agent tools: mock flight/hotel search, Open-Meteo weather, rule-based advisory check.
 
 Each tool is a plain function returning lists/dicts, so mock data can later be
-swapped for a real API without changing callers.
+swapped for a real API without changing callers. @traceable makes each call show up
+in LangSmith (inputs, outputs, timing) without changing what the function does.
 """
 
 import json
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import Optional
 
 import requests
+from langsmith import traceable
 
 ROOT = Path(__file__).resolve().parent.parent
 MOCK_DIR = ROOT / "data" / "mock"
@@ -36,6 +38,14 @@ def flight_date_range() -> tuple[date, date]:
     return min(dates), max(dates)
 
 
+def _summarise_dates(dates: set[date]) -> dict:
+    """Readable LangSmith output for a set of dates."""
+    if not dates:
+        return {"count": 0}
+    return {"count": len(dates), "first": min(dates).isoformat(), "last": max(dates).isoformat()}
+
+
+@traceable(run_type="tool", process_outputs=_summarise_dates)
 def flight_dates(origin: str, destination: str) -> set[date]:
     """Dates with at least one flight (any tier) on a route. Empty set if the route doesn't exist."""
     o, d = origin.strip().lower(), destination.strip().lower()
@@ -43,6 +53,7 @@ def flight_dates(origin: str, destination: str) -> set[date]:
             if f["origin"].lower() == o and f["destination"].lower() == d}
 
 
+@traceable(run_type="tool")
 def search_flights(
     origin: str,
     destination: str,
@@ -65,6 +76,7 @@ def search_flights(
         return []
 
 
+@traceable(run_type="tool")
 def search_hotels(
     city: str,
     nights: int,
@@ -113,6 +125,7 @@ def _one_year_earlier(d: date) -> date:
         return d.replace(year=d.year - 1, day=28)
 
 
+@traceable(run_type="tool")
 def get_weather(city: str, start_date: str, end_date: str) -> dict:
     """Return daily weather for a trip, or {"error": "weather unavailable"} on any failure.
 
@@ -163,6 +176,7 @@ BLOCK_AT_LEVEL = 3  # U.S. State Dept scale: 3 = Reconsider Travel, 4 = Do Not T
 _LEVEL_RE = re.compile(r"Level\s+([1-4])\s*:\s*([A-Za-z ]+)")
 
 
+@traceable(run_type="tool")
 def check_advisory(city: str) -> dict:
     """Return the advisory level for a city from its *_advisory.md file.
 

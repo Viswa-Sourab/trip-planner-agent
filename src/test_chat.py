@@ -3,7 +3,9 @@
 Run: python src/test_chat.py   (3 itinerary calls, about 10 cents)
 """
 
-from main import chat_turn
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
+from main import chat_turn, new_session
 from rag import INDEX_DIR, build_index
 from state import TripState
 
@@ -23,10 +25,11 @@ def main() -> None:
         build_index()
 
     state: TripState = {}
+    session = new_session()
     checks: list[tuple[str, bool]] = []
 
     def turn(message: str) -> dict:
-        result = chat_turn(state, message)
+        result = chat_turn(state, message, session=session)
         print(f"\nYou:   {message}\nPath:  {' -> '.join(result['path'])}")
         if result["bookings"]:
             print(f"Cost:  {' | '.join(result['bookings'])}")

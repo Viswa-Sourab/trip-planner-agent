@@ -1,5 +1,7 @@
 """Phase 5 check: run every tool with normal and empty/bad input. Run: python src/test_tools.py"""
 
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
 from datetime import date, timedelta
 from typing import Any, Callable
 

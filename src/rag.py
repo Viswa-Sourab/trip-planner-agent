@@ -9,6 +9,7 @@ from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langsmith import traceable
 
 load_dotenv()
 
@@ -52,6 +53,13 @@ def load_index() -> FAISS:
     return FAISS.load_local(str(INDEX_DIR), _embeddings(), allow_dangerous_deserialization=True)
 
 
+def _docs_for_trace(docs: list[Document]) -> dict:
+    """Show retrieved chunks in LangSmith's retriever view (source file + text)."""
+    return {"documents": [{"type": "Document", "page_content": d.page_content, "metadata": d.metadata}
+                          for d in docs]}
+
+
+@traceable(run_type="retriever", process_outputs=_docs_for_trace)
 def retrieve(
     query: str, city: Optional[str] = None, doc_type: Optional[str] = None, k: int = 4
 ) -> list[Document]:

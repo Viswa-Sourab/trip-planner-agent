@@ -3,6 +3,8 @@
 Run: python src/test_graph.py
 """
 
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
 from graph import app
 from rag import INDEX_DIR, build_index
 from state import TripState

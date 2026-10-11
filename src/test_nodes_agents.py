@@ -1,5 +1,7 @@
 """Phase 7 check: run the agent nodes in order on hard-coded states. Run: python src/test_nodes_agents.py"""
 
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
 from nodes_agents import advisory_node, booking_agent, destination_agent, itinerary_agent, refuse_node
 from rag import INDEX_DIR, build_index
 from state import TripState

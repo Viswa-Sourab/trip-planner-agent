@@ -1,5 +1,7 @@
 """Phase 6 check: run the 5 checkpoint conversations. Run: python src/test_nodes_input.py"""
 
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
 from nodes_input import TRIP_FIELDS, ask_clarifying, check_missing, extract_fields
 from state import TripState
 

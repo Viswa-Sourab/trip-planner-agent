@@ -1,5 +1,7 @@
 """Phase 4 check: retrieval returns chunks from the right files. Run: python src/test_rag.py"""
 
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
 from rag import INDEX_DIR, build_index, retrieve
 
 # (question, city filter, doc_type filter)

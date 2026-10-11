@@ -4,7 +4,7 @@ Edit QUERIES below, then run: python3 src/try_agent.py
 Note: each query that reaches the itinerary makes one gpt-6.1-sol call (about 3 cents).
 """
 
-from main import chat_turn
+from main import chat_turn, new_session
 from rag import INDEX_DIR, build_index
 from state import TripState
 
@@ -27,9 +27,9 @@ QUERIES: list[str | list[str]] = [
 SHOW_FULL_PLAN = True  # False = only show the path, costs and budget status
 
 
-def run_turn(state: TripState, message: str) -> TripState:
+def run_turn(state: TripState, message: str, session: dict | None = None) -> TripState:
     """Send one message through the graph (same logic as the chat), printing extra detail."""
-    result = chat_turn(state, message)
+    result = chat_turn(state, message, session=session)
     path = result["path"]
 
     print(f"\nYou:   {message}")
@@ -57,9 +57,10 @@ def main() -> None:
         turns = [query] if isinstance(query, str) else query
         print("=" * 80)
         state: TripState = {}
+        session = new_session()  # one LangSmith thread per conversation
         for message in turns:
             try:
-                state = run_turn(state, message)
+                state = run_turn(state, message, session)
             except Exception as exc:  # keep going so one bad query doesn't stop the rest
                 print(f"\nYou:   {message}\nERROR: {type(exc).__name__}: {exc}")
                 break

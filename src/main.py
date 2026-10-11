@@ -5,7 +5,11 @@ so you can refine a plan ("make it cheaper", "make it 3 people"). Type `new` to 
 Nothing is saved after the program exits.
 """
 
+import uuid
 from typing import Callable, Optional
+
+from langsmith import traceable
+from langsmith.run_helpers import get_current_run_tree
 
 from graph import app
 from rag import INDEX_DIR, build_index
@@ -49,13 +53,52 @@ def reply_for(state: TripState) -> str:
     return "Sorry, I couldn't come up with a reply. Please try rephrasing."
 
 
+def new_session() -> dict:
+    """A chat session for LangSmith: one id per conversation, so its turns group into one thread."""
+    return {"id": str(uuid.uuid4()), "turn": 0}
+
+
+def _route_tags(path: list[str]) -> list[str]:
+    """Tags describing what a turn did, so runs can be filtered in LangSmith (e.g. 'retry')."""
+    tags = []
+    if path == ["guard"]:
+        tags.append("blocked")
+    for node, tag in [("answer_question", "question"), ("offer_reply", "date_offer_reply"),
+                      ("ask_user", "ask_user"), ("refuse", "advisory_refused"), ("itinerary", "plan")]:
+        if node in path:
+            tags.append(tag)
+    if path and path[-1] == "flight_check":
+        tags.append("no_flights")
+    if path.count("booking") > 1:
+        tags.append("retry")
+    return tags
+
+
 def chat_turn(
-    state: TripState, message: str, on_progress: Optional[Callable[[str], None]] = None
+    state: TripState,
+    message: str,
+    on_progress: Optional[Callable[[str], None]] = None,
+    session: Optional[dict] = None,
 ) -> dict:
     """Run one user message through the graph, updating `state` in place.
 
+    Each turn is one LangSmith run named "trip-planner: turn N", with the session id in its
+    metadata (LangSmith's Threads view groups a conversation by it) and tags for the route taken.
     Returns {"reply", "path", "bookings"} so callers can show as much detail as they like.
     """
+    session = session if session is not None else new_session()
+    session["turn"] += 1
+    return _traced_turn(state, message, on_progress, langsmith_extra={
+        "name": f"trip-planner: turn {session['turn']}",
+        "metadata": {"session_id": session["id"], "turn": session["turn"]},
+    })
+
+
+@traceable(run_type="chain", process_inputs=lambda inputs: {"message": inputs.get("message")})
+def _traced_turn(
+    state: TripState, message: str, on_progress: Optional[Callable[[str], None]] = None
+) -> dict:
+    """The turn itself; wrapped so the graph run nests under one named parent run."""
     for field in PER_TURN_FIELDS:
         state.pop(field, None)
     state.update({"user_message": message, "retry_count": 0})
@@ -73,6 +116,10 @@ def chat_turn(
             message_for_user = _progress_message(node, update)
             if on_progress and message_for_user:
                 on_progress(message_for_user)
+
+    run = get_current_run_tree()
+    if run:
+        run.add_tags(_route_tags(path))
     return {"reply": reply_for(state), "path": path, "bookings": bookings}
 
 
@@ -85,6 +132,7 @@ def main() -> None:
     print("Trip planner. I plan trips to Singapore, Goa, Bangkok and Mumbai (flights: November 2026).")
     print("Type 'help' for examples, 'new' to start a new trip, 'quit' to exit.\n")
     state: TripState = {}
+    session = new_session()
     while True:
         try:
             text = input("You: ").strip()
@@ -101,12 +149,12 @@ def main() -> None:
             print(f"\n{HELP}\n")
             continue
         if command in {"new", "reset"}:
-            state = {}
+            state, session = {}, new_session()  # a new trip is a new LangSmith thread
             print("Agent: Okay, starting a new trip. Where would you like to go?\n")
             continue
 
         try:
-            result = chat_turn(state, text, on_progress=lambda m: print(f"  ... {m}"))
+            result = chat_turn(state, text, on_progress=lambda m: print(f"  ... {m}"), session=session)
             print(f"\nAgent: {result['reply']}\n")
         except KeyboardInterrupt:
             print("\n(Cancelled. Your trip details are kept.)\n")

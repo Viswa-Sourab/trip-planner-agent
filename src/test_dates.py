@@ -4,6 +4,8 @@ Run: python src/test_dates.py   (extract + check_missing only; no itinerary call
 Note: expectations assume the test runs before November 2026 ("20 Nov" = 20 Nov 2026).
 """
 
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
 from datetime import date, timedelta
 
 from nodes_input import ask_clarifying, check_missing, extract_fields

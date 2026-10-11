@@ -6,6 +6,8 @@ Our mock data has flights every November day on every route that exists, so date
 simulated here by hiding some dates (inside this test only; flights.json is not changed).
 """
 
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
 from datetime import date
 
 import nodes_flights

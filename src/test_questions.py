@@ -3,6 +3,8 @@
 Run: python src/test_questions.py   (no itinerary calls)
 """
 
+import use_test_project  # noqa: F401  (must be first: traces go to the test project)
+
 from answer_from_docs import NOT_FOUND
 from graph import app
 from guardrails import guard_node
