@@ -30,11 +30,15 @@ def _format_context(chunks: list[Document]) -> str:
 
 
 def answer(question: str, city: Optional[str] = None, doc_type: Optional[str] = None) -> dict:
-    """Retrieve chunks for the question and answer only from them."""
+    """Retrieve chunks for the question and answer only from them.
+
+    "context" is the retrieved text itself, kept so answers can be checked for faithfulness.
+    """
     chunks = retrieve(question, city=city, doc_type=doc_type)
     text = chain.invoke({"context": _format_context(chunks), "question": question})
     sources = sorted({c.metadata["source"] for c in chunks})
-    return {"answer": text, "sources": sources}
+    context = [{"source": c.metadata["source"], "text": c.page_content} for c in chunks]
+    return {"answer": text, "sources": sources, "context": context}
 
 
 if __name__ == "__main__":

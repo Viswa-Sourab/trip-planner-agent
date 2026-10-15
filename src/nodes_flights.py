@@ -80,5 +80,5 @@ def offer_reply(state: TripState) -> dict:
     if state.get("offer_answer") == "yes" and offer:
         return {"start_date": offer["start_date"], "num_days": offer["num_days"], "date_offer": None}
     trip_fields = ["destination", "origin", "start_date", "num_days", "travellers", "budget",
-                   "preferences", "tier_preference", "destination_facts", "facts_city"]
+                   "preferences", "tier_preference", "destination_facts", "facts_city", "facts_context"]
     return {**{f: None for f in trip_fields}, "date_offer": None, "flight_message": THANK_YOU}

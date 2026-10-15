@@ -41,6 +41,8 @@ class TripState(TypedDict, total=False):
     advisory: dict  # output of check_advisory
     destination_facts: str
     facts_city: str  # city destination_facts belong to, so they can be reused across turns
+    facts_context: list[dict]  # retrieved chunks behind destination_facts ({"source", "text"})
+    answer_context: list[dict]  # retrieved chunks behind a travel-question answer
     tier: str  # tier the booking agent searched for this attempt
     flights: list[dict]  # chosen [outbound, return]
     hotels: list[dict]  # chosen hotel (empty if none / 1-day trip)

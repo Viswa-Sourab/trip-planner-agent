@@ -82,11 +82,13 @@ def destination_agent(state: TripState) -> dict:
                 chunks.append(c)
     if not chunks:
         return {"destination_facts": "No destination information is available in our documents.",
-                "facts_city": city}
+                "facts_city": city, "facts_context": []}
 
     context = "\n\n".join(f"[{c.metadata['source']}]\n{c.page_content}" for c in chunks)
     reply = summary_llm.invoke(FACTS_PROMPT.format(city=city.title(), context=context))
-    return {"destination_facts": reply.content.strip(), "facts_city": city}
+    # facts_context keeps the retrieved text so the facts can be checked for faithfulness.
+    return {"destination_facts": reply.content.strip(), "facts_city": city,
+            "facts_context": [{"source": c.metadata["source"], "text": c.page_content} for c in chunks]}
 
 
 # --- Booking agent (tools + Python arithmetic) -----------------------------

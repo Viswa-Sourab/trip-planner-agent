@@ -20,7 +20,7 @@ from state import TripState
 # date_offer are kept: the offer must survive until the user's yes/no on the next turn.
 PER_TURN_FIELDS = [
     "scope", "guardrail_reply", "answer", "date_problem", "clarifying_question", "final_plan",
-    "flight_message", "offer_answer",
+    "flight_message", "offer_answer", "answer_context",
     "missing_fields", "advisory", "advisory_blocked", "tier", "flights", "hotels", "weather",
     "cost_breakdown", "total_cost", "booking_notes", "over_budget", "retry_booking",
 ]
@@ -84,7 +84,8 @@ def chat_turn(
 
     Each turn is one LangSmith run named "trip-planner: turn N", with the session id in its
     metadata (LangSmith's Threads view groups a conversation by it) and tags for the route taken.
-    Returns {"reply", "path", "bookings"} so callers can show as much detail as they like.
+    Returns {"reply", "path", "bookings", "booking_attempts"}: "bookings" are display strings,
+    "booking_attempts" the same as {"tier", "total"} numbers (used by the evaluators).
     """
     session = session if session is not None else new_session()
     session["turn"] += 1
@@ -103,7 +104,7 @@ def _traced_turn(
         state.pop(field, None)
     state.update({"user_message": message, "retry_count": 0})
 
-    path, bookings = [], []
+    path, bookings, attempts = [], [], []
     for step in app.stream(state, stream_mode="updates"):
         for node, update in step.items():
             update = update or {}
@@ -111,6 +112,7 @@ def _traced_turn(
             state.update(update)
             if node == "booking":
                 total = update.get("total_cost")
+                attempts.append({"tier": update["tier"], "total": total})
                 bookings.append(f"{update['tier']} = " + (f"INR {total:,.0f}" if total is not None
                                                            else "unavailable"))
             message_for_user = _progress_message(node, update)
@@ -120,7 +122,7 @@ def _traced_turn(
     run = get_current_run_tree()
     if run:
         run.add_tags(_route_tags(path))
-    return {"reply": reply_for(state), "path": path, "bookings": bookings}
+    return {"reply": reply_for(state), "path": path, "bookings": bookings, "booking_attempts": attempts}
 
 
 def main() -> None:

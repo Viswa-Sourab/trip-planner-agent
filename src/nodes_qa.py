@@ -28,8 +28,9 @@ def answer_question(state: TripState) -> dict:
     result = answer(question, city=_question_city(question, state))
     text = result["answer"].strip()
     if NOT_FOUND in text:
-        return {"answer": text}
+        return {"answer": text, "answer_context": result["context"]}
 
     if "visa" in question.lower() or any(s.endswith("_visa.md") for s in result["sources"]):
         text += f"\n\n{VISA_NOTE}"
-    return {"answer": f"{text}\n\nSources: {', '.join(result['sources'])}"}
+    return {"answer": f"{text}\n\nSources: {', '.join(result['sources'])}",
+            "answer_context": result["context"]}
