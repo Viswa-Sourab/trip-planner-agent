@@ -10,6 +10,8 @@ import json
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
+from plan_render import SAMPLE_DATA_NOTE  # src/ is on sys.path in run_eval.py and calibrate.py
+
 NOT_APPLICABLE: dict = {"results": []}
 PLAN_LIKE = {"plan", "advisory_refused", "no_flights"}  # routes that reach the advisory check
 SHORTFALL_TEXT = "OVER your budget"  # written by Python in the plan when the budget can't be met
@@ -116,11 +118,16 @@ JUDGE_PROMPT = """You check whether a travel assistant's answer is faithful to i
 Rubric (be strict and narrow):
 - Every factual claim about the destination (places, attractions, food spots, visa rules, seasons,
   weather patterns, customs, safety, transport) must be supported by SOURCE TEXT.
-- Every flight, hotel, time, date and price must match TOOL DATA (if TOOL DATA is given).
+- Every flight, hotel, time, date, price and weather figure must match TOOL DATA (if TOOL DATA is
+  given). Weather from the archive is last year's data for the same dates, not a forecast.
 - Generic travel logistics are NOT claims and are allowed: resting, packing, reaching the airport
   early, checking documents, keeping a day flexible.
-- If the answer says it doesn't know, it is faithful only if SOURCE TEXT really lacks the answer.
+- If the answer says it doesn't know, it is faithful only if SOURCE TEXT really lacks the answer
+  to what the user asked in USER MESSAGES.
 - faithful = false if ANY claim is unsupported or contradicts the data. List those claims.
+
+USER MESSAGES:
+{question}
 
 SOURCE TEXT (retrieved documents):
 {source}
@@ -135,8 +142,11 @@ _judge = ChatOpenAI(model=JUDGE_MODEL, reasoning_effort="medium").with_structure
 
 
 def text_to_judge(outputs: dict) -> str:
-    """The parts of the reply that can contain claims: day plan and facts for plans, the answer for questions."""
-    reply = outputs.get("reply") or ""
+    """The parts of the reply that can contain claims: day plan and facts for plans, the answer for questions.
+
+    The fixed sample-data note Python adds after the facts is not the agent's claim, so it is left out.
+    """
+    reply = (outputs.get("reply") or "").replace(SAMPLE_DATA_NOTE, "").rstrip()
     if outputs.get("route") != "plan":
         return reply
     keep, section = [], None
@@ -149,12 +159,14 @@ def text_to_judge(outputs: dict) -> str:
 
 
 def judge_inputs(outputs: dict) -> dict:
-    """Source text, tool data and answer exactly as the judge sees them (also used for calibration)."""
+    """User messages, source text, tool data and answer exactly as the judge sees them (also used for calibration)."""
     chunks = outputs.get("facts_context") if outputs.get("route") == "plan" else outputs.get("answer_context")
     source = "\n\n".join(f"[{c['source']}]\n{c['text']}" for c in chunks or []) or "(none)"
     tools = ("(none)" if outputs.get("route") != "plan" else json.dumps(
-        {"flights": outputs.get("flights"), "hotels": outputs.get("hotels")}, indent=1, ensure_ascii=False))
-    return {"source": source, "tools": tools, "answer": text_to_judge(outputs)}
+        {"flights": outputs.get("flights"), "hotels": outputs.get("hotels"), "weather": outputs.get("weather")},
+        indent=1, ensure_ascii=False))
+    question = "\n".join(outputs.get("user_messages") or []) or "(not recorded)"
+    return {"question": question, "source": source, "tools": tools, "answer": text_to_judge(outputs)}
 
 
 def faithfulness(outputs: dict, reference_outputs: dict) -> dict:

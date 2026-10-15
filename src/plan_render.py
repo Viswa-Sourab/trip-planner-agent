@@ -69,7 +69,8 @@ def _weather_line(weather: dict, index: int) -> str:
         return "_Weather: unavailable._"
     d = days[index]
     label = "Forecast" if weather.get("source") == "forecast" else "Typical weather (same date last year)"
-    return (f"_{label}: {d['temp_max_c']:.0f}°C / {d['temp_min_c']:.0f}°C, "
+    # One decimal, as the tool returns it, so the figures match the weather data exactly.
+    return (f"_{label}: {d['temp_max_c']:.1f}°C / {d['temp_min_c']:.1f}°C, "
             f"{d['precipitation_mm']:.1f} mm rain._")
 
 

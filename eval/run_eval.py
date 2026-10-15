@@ -58,6 +58,7 @@ def run_conversation(inputs: dict) -> dict:
     route = route_of(paths[-1])
     is_plan = route == "plan"
     return {
+        "user_messages": inputs["messages"],
         "reply": result.get("reply"),
         "route": route,
         "path": paths[-1],
@@ -67,6 +68,7 @@ def run_conversation(inputs: dict) -> dict:
         "total_cost": state.get("total_cost") if is_plan else None,
         "flights": state.get("flights") if is_plan else None,
         "hotels": state.get("hotels") if is_plan else None,
+        "weather": state.get("weather") if is_plan else None,
         "facts_context": state.get("facts_context") if is_plan else None,
         "answer_context": state.get("answer_context") if route == "question" else None,
     }
