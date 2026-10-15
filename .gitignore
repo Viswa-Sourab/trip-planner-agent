@@ -5,3 +5,4 @@ __pycache__/
 .DS_Store
 vectorstore/
 ~$*
+.claude/settings.local.json
