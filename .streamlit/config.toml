@@ -1,0 +1,8 @@
+# Streamlit settings for `streamlit run app.py`. No secrets here: API keys stay in .env.
+
+[server]
+headless = true        # no first-run email prompt; open http://localhost:8501 yourself
+address = "localhost"  # only this computer can open the app (it spends your OpenAI credits)
+
+[browser]
+gatherUsageStats = false  # don't send usage statistics to Streamlit
